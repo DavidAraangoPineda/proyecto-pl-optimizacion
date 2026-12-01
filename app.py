@@ -4,11 +4,13 @@ Ejecutar:  streamlit run app.py
 El motor (lp/) es propio: Gran M sobre tablero y simplex revisado, con fracciones exactas.
 """
 import io
+import os
 
 import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
 
+from ia.formular import ErrorFormulacion, formular
 from interfaz import ayuda
 from lp.graphical import figure_png, graph_2d
 from lp.model import (EXAMPLES, SIGN_LABEL, ValidationError, constraints_text, objective_text, problem_from_json,
@@ -85,6 +87,7 @@ with st.sidebar:
         _load_raw(p.sense, [str(v) for v in p.c], [[str(v) for v in r] for r in p.A],
                   [SIGN_LABEL[s] for s in p.signs], [str(v) for v in p.b], p.name)
         ss.ex_loaded = ex
+        ss.formulacion = None          # la explicación de la IA ya no corresponde
         ss.result = None
         st.rerun()
     if ex == "—":
@@ -94,6 +97,7 @@ with st.sidebar:
         try:
             _load_raw(*raw_from_json(up.getvalue().decode("utf-8")))
             ss.uploaded_id = (up.name, up.size)
+            ss.formulacion = None          # la explicación de la IA ya no corresponde
             ss.result = None
             st.rerun()
         except ValidationError as e:
@@ -111,6 +115,56 @@ st.caption("Resuelve con el método de la Gran M o el simplex revisado y muestra
 st.subheader("1. Problema")
 with st.expander("ℹ️ Cómo escribir el problema"):
     st.markdown(ayuda.ENTRADA)
+
+
+# ---- Enunciado en palabras → tabla (formulación con IA; resolver sigue siendo el motor propio)
+def _secreto(nombre):
+    """Lee un secreto de .streamlit/secrets.toml (local) o de Secrets en Streamlit Cloud; si no, del entorno."""
+    try:
+        valor = st.secrets.get(nombre)
+    except Exception:           # no hay archivo de secretos
+        valor = None
+    return valor or os.environ.get(nombre)
+
+
+@st.cache_data(show_spinner=False, max_entries=50)
+def _formular_cacheado(texto, modelo):
+    """Misma redacción → misma respuesta, sin gastar otra vez la cuota gratuita."""
+    return formular(texto, clave=_secreto("GEMINI_API_KEY"), modelo=modelo)
+
+
+with st.expander("✍️ Escribir el enunciado en palabras (la IA llena la tabla)", expanded=bool(ss.get("formulacion"))):
+    st.markdown(ayuda.ENUNCIADO)
+    hay_clave = bool(_secreto("GEMINI_API_KEY"))
+    enunciado = st.text_area("Enunciado del problema", key="enunciado", height=150,
+                             placeholder="Ej.: Una carpintería fabrica mesas y sillas. Cada mesa deja $50 de ganancia "
+                                         "y cada silla $80. Una mesa necesita 2 horas de corte y 1 de pulido...")
+    if not hay_clave:
+        st.info("Para usar esta función hay que configurar una clave gratuita de Google Gemini "
+                "(`GEMINI_API_KEY`). Las instrucciones están en el README.")
+    if st.button("✨ Formular con IA", disabled=not hay_clave or not enunciado.strip()):
+        try:
+            with st.spinner("La IA está formulando el modelo..."):
+                f = _formular_cacheado(enunciado.strip(), _secreto("GEMINI_MODEL"))
+        except ErrorFormulacion as e:
+            st.error(str(e))
+        else:
+            _load_raw(*f.problema_raw)
+            ss.formulacion = f
+            ss.result = None
+            st.rerun()
+    f = ss.get("formulacion")
+    if f:
+        st.markdown(f"**Modelo propuesto por la IA{': ' + f.titulo if f.titulo else ''}** — ya está cargado en la "
+                    "tabla de abajo. **Revíselo antes de resolver:** la IA puede equivocarse y la tabla se puede editar.")
+        c1, c2 = st.columns(2)
+        c1.markdown("**Variables**\n\n" + "\n".join(f"- **{n}**: {s}" for n, s in f.variables))
+        c2.markdown("**Restricciones**\n\n" + "\n".join(f"- **R{i + 1}**: {s}" for i, s in enumerate(f.restricciones)))
+        if f.supuestos:
+            st.markdown("**Supuestos de la IA**\n\n" + "\n".join(f"- {s}" for s in f.supuestos))
+        if st.button("Quitar la explicación de la IA"):
+            ss.formulacion = None
+            st.rerun()
 ss.sense = st.radio("Tipo de problema", ["Maximizar", "Minimizar"],
                     index=0 if ss.sense in ("max", "Maximizar") else 1, horizontal=True)
 

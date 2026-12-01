@@ -75,4 +75,12 @@ def test_el_motor_no_conoce_la_interfaz_ni_las_pruebas():
     for path in LP.glob("*.py"):
         for imp, _ in _imports(path):
             raiz = imp.split(".")[0]
-            assert raiz not in {"streamlit", "pandas", "scipy", "numpy", "app", "interfaz"}, f"lp/{path.name} importa '{imp}'"
+            assert raiz not in {"streamlit", "pandas", "scipy", "numpy", "app", "interfaz", "ia", "google", "pydantic"}, f"lp/{path.name} importa '{imp}'"
+
+
+def test_la_integracion_de_ia_no_depende_de_la_interfaz():
+    """ia/ puede usar lp/, pero no Streamlit ni la app: así se prueba sin interfaz y sin red."""
+    for path in (ROOT / "ia").glob("*.py"):
+        for imp, _ in _imports(path):
+            raiz = imp.split(".")[0]
+            assert raiz not in {"streamlit", "app", "interfaz"}, f"ia/{path.name} importa '{imp}'"

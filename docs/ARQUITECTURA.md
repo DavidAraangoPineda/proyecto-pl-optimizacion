@@ -6,7 +6,8 @@ se puede cambiar sin tocar el método.
 
 ```
  ┌─────────────────────────────────────────────────────────────┐
- │ 6. Interfaz      app.py · interfaz/ayuda.py                 │  Streamlit, textos de ayuda
+ │ 6. Interfaz      app.py · interfaz/ayuda.py                 │  Streamlit, textos de ayuda,
+ │                  ia/formular.py                             │  formulación con IA (Gemini)
  ├─────────────────────────────────────────────────────────────┤
  │ 5. Salidas       lp/render.py · lp/graphical.py             │  tablas y textos, gráfico,
  │                  lp/pdf_export.py · lp/presentation.py      │  PDF, presentación animada
@@ -37,7 +38,8 @@ falla y dice qué import corregir.
    `tests/` para verificar resultados, nunca para producirlos (exigencia del enunciado).
 4. **Nada privado cruza de módulo.** Los nombres que empiezan por `_` son internos. Si otro módulo
    necesita algo, se expone con un nombre público (ejemplo: `geometry.feasible_vertices_2d`).
-5. **El motor no conoce la interfaz.** `lp/` nunca importa `app`, `interfaz`, `streamlit` ni `pandas`.
+5. **El motor no conoce la interfaz.** `lp/` nunca importa `app`, `interfaz`, `ia`, `streamlit`, `pandas`,
+   `google` ni `pydantic`. `ia/` (servicios externos) puede usar `lp/`, pero no Streamlit: se prueba sin red.
 6. **Aritmética exacta en todo el cálculo.** Los números son `Fraction` y `MNum`; los decimales solo
    aparecen al mostrar (`fmt(x, decimals=True)`), nunca al calcular.
 7. **Los dos métodos comparten las reglas de pivoteo** (`common.py`), para que sus iteraciones sean
@@ -46,10 +48,14 @@ falla y dice qué import corregir.
    iteración están en `render.py`; las explicaciones de cada pestaña en `interfaz/ayuda.py`.
 9. **Todo dato que va a HTML se escapa.** El PDF usa `_esc` y la presentación usa `E()`/`EL()` en
    `presentacion/js/app.js`.
+10. **La IA solo formula, nunca resuelve.** `ia/formular.py` propone el modelo desde un enunciado; lo que
+    devuelve pasa por `parse_problem` como lo escrito a mano y lo resuelve el motor propio. La clave
+    (`GEMINI_API_KEY`) vive solo en `.streamlit/secrets.toml` (ignorado por git) o en Secrets de Streamlit Cloud.
 
 ## Flujo de una resolución
 
 ```
+(enunciado ──ia.formular──▶ tabla, opcional)
 app.py ──parse_problem──▶ Problem ──build_standard_form──▶ StandardForm
                                                               │
                           solve_bigm / solve_revised ◀────────┘
@@ -69,6 +75,7 @@ app.py ──parse_problem──▶ Problem ──build_standard_form──▶ S
 | `tests/test_graficos.py` | Vértices, región vacía y no acotada, gráfico de cada ejemplo |
 | `tests/test_presentation.py` | Datos de la presentación (ambos métodos) y HTML autónomo |
 | `tests/test_app.py` | La interfaz arranca y resuelve cada ejemplo con los dos métodos sin errores |
+| `tests/test_formular.py` | Formulación desde un enunciado, con un cliente de Gemini falso (sin internet ni clave) |
 | `tests/test_arquitectura.py` | Las reglas 1 a 5 de este documento |
 
 Ejecutar todo: `pip install -r requirements-dev.txt` y luego `pytest tests -q`.

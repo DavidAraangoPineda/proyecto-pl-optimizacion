@@ -2,3 +2,4 @@ streamlit>=1.46
 matplotlib>=3.8
 pandas>=2.0
 reportlab>=4.0
+google-genai>=3.6      # solo para formular desde un enunciado en palabras (Gemini, plan gratis)

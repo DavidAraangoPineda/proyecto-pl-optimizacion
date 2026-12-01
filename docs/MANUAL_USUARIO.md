@@ -30,6 +30,11 @@ menú ⋮ (arriba a la derecha) → *Dark*.
 Si un dato está vacío o no es un número, la aplicación indica exactamente cuál es (por ejemplo,
 «Valor no numérico en R2, coeficiente de x1: «abc»») y no resuelve hasta que se corrija.
 
+**¿El problema está en palabras?** Abra **✍️ Escribir el enunciado en palabras**, pegue el enunciado y pulse
+**✨ Formular con IA**: Google Gemini propone el modelo y lo carga en la tabla, con el significado de cada
+variable y restricción y los supuestos que hizo. **Revíselo** (la IA puede equivocarse) y pulse Resolver:
+la solución la calcula siempre el método propio.
+
 **Barra lateral:** método (Gran M o simplex revisado), modo (paso a paso o solución directa), formato de
 números (fracciones o decimales), los 7 ejemplos del enunciado y la carga de un problema guardado en JSON.
 

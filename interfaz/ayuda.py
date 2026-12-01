@@ -15,6 +15,21 @@ ENTRADA = """
 
 Con **➕/➖ Variable** y **➕/➖ Restricción** cambia el tamaño sin perder lo escrito. Si algún dato
 está vacío o no es un número, la aplicación indica exactamente cuál es antes de resolver.
+
+¿Tiene el problema solo en palabras? Use **✍️ Escribir el enunciado en palabras**: la IA llena la tabla.
+"""
+
+ENUNCIADO = """
+Pegue el problema **redactado en palabras** y pulse **Formular con IA**: una IA (Google Gemini) propone el
+modelo y lo carga en la tabla. **La IA solo formula; el problema lo resuelve el motor propio** al pulsar Resolver.
+
+Para que la formulación salga bien, el enunciado debe decir:
+- **qué se decide** (cuánto producir, comprar, asignar...);
+- **qué se quiere** maximizar o minimizar (ganancia, costo, tiempo...), con sus valores;
+- **qué limita** (recursos disponibles, demandas mínimas o máximas) con sus cantidades.
+
+**Revise siempre el modelo propuesto** (variables, restricciones y supuestos) antes de resolver: la IA puede
+equivocarse, y la tabla se puede corregir a mano.
 """
 
 METODOS = """

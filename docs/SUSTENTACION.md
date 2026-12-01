@@ -105,10 +105,22 @@ VS Code con el repositorio y este documento.
 - **Arquitectura:** capas con dependencias hacia abajo, núcleo solo con la biblioteca estándar; lo verifica
   `tests/test_arquitectura.py`.
 
+### Formulación con IA — `ia/formular.py`
+- Convierte un enunciado **en palabras** en el modelo (sentido, coeficientes, signos, lados derechos) con
+  Google Gemini, pidiendo la respuesta como **JSON con un esquema** (clases Pydantic `Modelo`, `Restriccion`,
+  `Variable`). Los números vienen como texto para no perder fracciones.
+- **La IA no resuelve nada:** lo que devuelve pasa por `parse_problem` (la misma validación de lo escrito a
+  mano), se carga en la tabla, el usuario lo revisa y lo resuelve el motor propio. Muestra variables,
+  significado de cada restricción y supuestos para poder revisarlo.
+- Errores con mensaje claro: sin clave, clave inválida, cuota gratis agotada (429), sin internet, respuesta
+  inválida, texto que no es un problema de PL. Las pruebas usan un cliente falso (`tests/test_formular.py`).
+- **Confirmar con el docente** que usar IA para formular está permitido (el enunciado solo prohíbe librerías
+  de optimización para producir resultados). Si no, se presenta como extra y el resto no depende de ella.
+
 ### Pruebas — `tests/`
 - `test_problems.py`: los 7 problemas del enunciado, problemas aleatorios **comparados con scipy** (scipy solo
   verifica, nunca produce resultados), sensibilidad comparada re-resolviendo con el lado derecho movido.
-- Correr: `pytest tests -q` (47 pruebas).
+- Correr: `pytest tests -q` (61 pruebas).
 
 ## 4. Resolver en vivo el problema del docente
 
@@ -134,6 +146,7 @@ VS Code con el repositorio y este documento.
 | Cambiar el mensaje de infactible | `lp/analysis.py` | `interpret`, rama `infeasible` |
 | Cambiar un texto de ayuda | `interfaz/ayuda.py` | la constante de esa pestaña |
 | Cambiar colores del gráfico | `lp/graphical.py` | diccionarios `LIGHT` y `DARK` |
+| Cambiar el modelo de IA o sus reglas | `ia/formular.py` / secretos | `MODELO_POR_DEFECTO` o `GEMINI_MODEL`; texto `INSTRUCCIONES` |
 
 Después de cualquier cambio: `pytest tests -q`.
 

@@ -25,6 +25,7 @@ Aplicación web (Streamlit) que resuelve problemas de programación lineal con *
 | **Bonos:** dos métodos comparados · fracciones exactas · exportar a PDF · cargar/guardar JSON | pestañas «Comparar métodos» y «Exportar», barra lateral |
 | **Extra:** explicación animada y narrada «El viaje del Simplex» del problema resuelto, dentro de la app y descargable como HTML | `lp/presentation.py`, `presentacion/`, pestañas «Animación» y «Exportar» |
 | **Extra:** explicación de cada pestaña (desplegables ℹ️) y modo oscuro | `interfaz/ayuda.py`, `app.py` |
+| **Extra:** formular desde el **enunciado en palabras** — una IA (Google Gemini, plan gratis) llena la tabla; el usuario revisa y el motor propio resuelve | `ia/formular.py`, sección «✍️ Escribir el enunciado en palabras» |
 
 ## Requisitos
 
@@ -53,6 +54,19 @@ streamlit run app.py
 
 Se abre en `http://localhost:8501`. Desde la barra lateral se elige el método, el modo (directa / paso a paso), el formato de números (fracciones / decimales) y se pueden cargar los 7 ejemplos del enunciado o un archivo JSON (hay ejemplos en [`examples/`](examples)).
 
+### Formular desde un enunciado en palabras (opcional)
+
+La función «✍️ Escribir el enunciado en palabras» usa **Google Gemini** (plan gratis de Google AI Studio) solo
+para **formular**: propone el modelo y lo carga en la tabla. **Resolver sigue siendo el motor propio.** Sin
+clave, la aplicación funciona igual y solo esa función queda deshabilitada.
+
+1. Cree una clave gratis en https://aistudio.google.com/apikey.
+2. **Local:** copie `.streamlit/secrets.toml.example` como `.streamlit/secrets.toml` y pegue la clave
+   (ese archivo está en `.gitignore`: **nunca suba la clave al repositorio**).
+3. **Streamlit Cloud:** *Manage app → Settings → Secrets* → `GEMINI_API_KEY = "su-clave"`.
+
+En el plan gratis Google puede usar los textos enviados para mejorar sus productos; no pegue información sensible.
+
 ## Pruebas
 
 ```bash
@@ -60,7 +74,7 @@ pip install -r requirements-dev.txt
 pytest tests -q
 ```
 
-Las pruebas (47) cubren los 7 problemas del enunciado con ambos métodos, 400 problemas aleatorios contra scipy (óptimo, infactible, no acotado), la sensibilidad (re-resolviendo con los parámetros perturbados), la validación de la entrada, el método gráfico, la animación, la interfaz completa (resuelve cada ejemplo con ambos métodos) y las reglas de arquitectura.
+Las pruebas (61) cubren los 7 problemas del enunciado con ambos métodos, 400 problemas aleatorios contra scipy (óptimo, infactible, no acotado), la sensibilidad (re-resolviendo con los parámetros perturbados), la validación de la entrada, el método gráfico, la animación, la interfaz completa (resuelve cada ejemplo con ambos métodos), la formulación desde un enunciado (con un cliente de Gemini falso, sin internet) y las reglas de arquitectura.
 
 Para regenerar el PDF del manual: `python docs/generar_manual_pdf.py` (usa Microsoft Edge o Chrome).
 
@@ -69,6 +83,7 @@ Para regenerar el PDF del manual: `python docs/generar_manual_pdf.py` (usa Micro
 ```
 app.py                  Interfaz (Streamlit)
 interfaz/ayuda.py       Explicación de cada parte de la aplicación (desplegables ℹ️)
+ia/formular.py          Formulación con IA (Gemini) desde un enunciado en palabras; nunca resuelve
 lp/numbers.py           Fracciones, números a + b·M (Gran M simbólica) y expresiones lineales
 lp/linalg.py            Álgebra lineal exacta (identidad, inversa, producto)
 lp/model.py             Problema, validación, JSON, ejemplos
