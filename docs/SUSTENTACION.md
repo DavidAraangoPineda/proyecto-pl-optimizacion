@@ -120,7 +120,7 @@ VS Code con el repositorio y este documento.
 ### Pruebas — `tests/`
 - `test_problems.py`: los 7 problemas del enunciado, problemas aleatorios **comparados con scipy** (scipy solo
   verifica, nunca produce resultados), sensibilidad comparada re-resolviendo con el lado derecho movido.
-- Correr: `pytest tests -q` (64 pruebas).
+- Correr: `pytest tests -q` (63 pruebas).
 
 ## 4. Resolver en vivo el problema del docente
 

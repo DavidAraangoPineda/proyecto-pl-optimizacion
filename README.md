@@ -74,7 +74,7 @@ pip install -r requirements-dev.txt
 pytest tests -q
 ```
 
-Las pruebas (64) cubren los 7 problemas del enunciado con ambos métodos, 400 problemas aleatorios contra scipy (óptimo, infactible, no acotado), la sensibilidad (re-resolviendo con los parámetros perturbados), la validación de la entrada, el método gráfico, la animación, la interfaz completa (resuelve cada ejemplo con ambos métodos), la formulación desde un enunciado (con un cliente de Gemini falso, sin internet) y las reglas de arquitectura.
+Las pruebas (63) cubren los 7 problemas del enunciado con ambos métodos, 400 problemas aleatorios contra scipy (óptimo, infactible, no acotado), la sensibilidad (re-resolviendo con los parámetros perturbados), la validación de la entrada, el método gráfico, la animación, la interfaz completa (resuelve cada ejemplo con ambos métodos), la formulación desde un enunciado (con un cliente de Gemini falso, sin internet) y las reglas de arquitectura.
 
 Para regenerar el PDF del manual: `python docs/generar_manual_pdf.py` (usa Microsoft Edge o Chrome).
 
