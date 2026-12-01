@@ -103,7 +103,7 @@ def test_respuesta_que_no_es_json_valido():
 
 
 @pytest.mark.parametrize("codigo, mensaje", [(429, "cuota gratuita"), (400, "error"), (403, "clave"),
-                                             (503, "temporal")])
+                                             (500, "temporal"), (503, "alta demanda")])
 def test_errores_del_servicio_con_mensaje_claro(codigo, mensaje):
     with pytest.raises(ErrorFormulacion, match=mensaje):
         formular("algo", cliente=ClienteFalso(error=ErrorSDK(codigo)))
@@ -119,3 +119,26 @@ def test_sin_clave_y_sin_texto():
         formular("un enunciado")
     with pytest.raises(ErrorFormulacion, match="Escriba"):
         formular("   ", cliente=ClienteFalso(RESPUESTA_1))
+
+
+class ClienteSaturado(ClienteFalso):
+    """El primer modelo responde 503 (saturado); el de respaldo funciona."""
+
+    def __init__(self):
+        super().__init__(RESPUESTA_1)
+        self.modelos = []
+
+    def create(self, **peticion):
+        self.modelos.append(peticion["model"])
+        if len(self.modelos) == 1:
+            raise ErrorSDK(503, "high demand")
+        return super().create(**peticion)
+
+
+def test_si_el_modelo_esta_saturado_usa_el_de_respaldo_y_pone_tiempo_limite():
+    from ia.formular import MODELO_POR_DEFECTO, MODELO_RESPALDO, TIEMPO_LIMITE
+    cliente = ClienteSaturado()
+    f = formular(ENUNCIADO_1, cliente=cliente)
+    assert cliente.modelos == [MODELO_POR_DEFECTO, MODELO_RESPALDO]
+    assert cliente.peticion["timeout"] == TIEMPO_LIMITE
+    assert f.problema_raw[1] == ["50", "80"]

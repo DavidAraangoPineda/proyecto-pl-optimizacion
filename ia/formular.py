@@ -15,8 +15,10 @@ from pydantic import BaseModel, Field, ValidationError as ErrorEsquema
 
 from lp.model import SIGN_LABEL, ValidationError, parse_problem
 
-MODELO_POR_DEFECTO = "gemini-4-hydrogen"     # en el plan gratis de Google AI Studio
-MAX_CARACTERES = 6000                         # un enunciado de ejercicio cabe de sobra
+MODELO_POR_DEFECTO = "gemini-3.5-flash-lite"  # plan gratis de Google AI Studio: rápido y suficiente para formular
+MODELO_RESPALDO = "gemini-3.8-flash"           # también gratis; se usa si el primero está saturado o no responde
+TIEMPO_LIMITE = 45                             # segundos por intento: nunca se queda «formulando» indefinidamente
+MAX_CARACTERES = 6000                          # un enunciado de ejercicio cabe de sobra
 
 
 # ---------------------------------------------------------------- esquema de la respuesta
@@ -93,24 +95,40 @@ def _mensaje_de_error(e):
                 "Espere un momento e intente de nuevo.")
     if codigo in (401, 403) or "API_KEY_INVALID" in texto or "API key not valid" in texto:
         return "La clave de Gemini no es válida o no tiene permiso. Revise GEMINI_API_KEY en los secretos."
+    if codigo == 503 or "high demand" in texto:
+        return "Gemini está con alta demanda en este momento. Intente de nuevo en unos minutos."
+    if type(e).__name__ in ("APITimeoutError", "ReadTimeout", "TimeoutException"):
+        return "Gemini tardó demasiado en responder. Intente de nuevo en unos minutos."
     if codigo == 404:
         return "El modelo de Gemini configurado no existe o no está disponible para esta clave."
-    if type(e).__name__ in ("APIConnectionError", "APITimeoutError", "ConnectError", "ConnectTimeout"):
+    if type(e).__name__ in ("APIConnectionError", "ConnectError", "ConnectTimeout"):
         return "No se pudo conectar con Gemini. Revise la conexión a internet e intente de nuevo."
     if codigo and codigo >= 500:
         return "El servicio de Gemini tuvo un error temporal. Intente de nuevo en unos segundos."
     return f"Gemini devolvió un error: {texto[:300]}"
 
 
-def _pedir_modelo(texto, cliente, modelo):
-    try:
-        respuesta = cliente.interactions.create(
-            model=modelo,
-            input=INSTRUCCIONES + texto,
-            response_format={"type": "text", "mime_type": "application/json", "schema": Modelo.model_json_schema()},
-        )
-    except Exception as e:      # el SDK de Gemini tiene su propia jerarquía de errores (módulo privado)
-        raise ErrorFormulacion(_mensaje_de_error(e)) from e
+def _es_transitorio(e):
+    """Saturación (503), servidor caído (5xx) o tiempo agotado: vale la pena probar con otro modelo."""
+    codigo = getattr(e, "status_code", None) or getattr(e, "code", None)
+    return (isinstance(codigo, int) and codigo >= 500) or "Timeout" in type(e).__name__
+
+
+def _pedir_modelo(texto, cliente, modelos):
+    """Pide el modelo al primer modelo de Gemini que responda; los errores transitorios pasan al siguiente."""
+    for i, modelo in enumerate(modelos):
+        try:
+            respuesta = cliente.interactions.create(
+                model=modelo,
+                input=INSTRUCCIONES + texto,
+                response_format={"type": "text", "mime_type": "application/json", "schema": Modelo.model_json_schema()},
+                timeout=TIEMPO_LIMITE,
+            )
+            break
+        except Exception as e:      # el SDK de Gemini tiene su propia jerarquía de errores (módulo privado)
+            if _es_transitorio(e) and i < len(modelos) - 1:
+                continue
+            raise ErrorFormulacion(_mensaje_de_error(e)) from e
     salida = getattr(respuesta, "output_text", None)
     if not salida:
         raise ErrorFormulacion("Gemini no devolvió ninguna respuesta. Intente de nuevo.")
@@ -165,4 +183,5 @@ def formular(texto, clave=None, modelo=None, cliente=None) -> Formulacion:
             cliente = _cliente_gemini(clave)
         except ImportError as e:
             raise ErrorFormulacion("Falta el paquete google-genai: pip install -r requirements.txt") from e
-    return a_formulacion(_pedir_modelo(texto, cliente, modelo or MODELO_POR_DEFECTO))
+    modelos = [modelo or MODELO_POR_DEFECTO] + ([MODELO_RESPALDO] if (modelo or MODELO_POR_DEFECTO) != MODELO_RESPALDO else [])
+    return a_formulacion(_pedir_modelo(texto, cliente, modelos))
